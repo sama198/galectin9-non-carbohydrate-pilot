@@ -258,27 +258,66 @@ def redocking() -> list[dict]:
     return rows
 
 
-def build_decoys(actives: pd.DataFrame, pool: pd.DataFrame) -> pd.DataFrame:
-    """Decoys: similar properties, different structure.
+def decoy_sanity_check(decoys: pd.DataFrame, frame: pd.DataFrame) -> bool:
+    """Are these decoys actually presumed inactive? Check, do not assume.
 
-    Matched on molecular weight and clogP against molecules from other
-    galectins that are NOT in the Gal-9 active list. This is not DUD-E; it is
-    a minimal version and is declared as such.
+    A decoy has to be a molecule you believe does NOT bind. An earlier version
+    of this script drew them from the ligands of Gal-1 and Gal-3, which fails
+    that test badly: galectin ligands are famously cross-reactive, and that
+    cross-reactivity is the whole problem this project exists to solve. The
+    decoys now come from the general ChEMBL library (step 5b) and this check
+    measures whether any known binder slipped through.
     """
-    chosen, used = [], set()
-    for _, active in actives.iterrows():
-        candidates = pool[
-            (abs(pool["mw"] - active["mw"]) < 60)
-            & (abs(pool["clogp"] - active["clogp"]) < 1.5)
-            & (~pool["smiles"].isin(used))
-        ]
-        if candidates.empty:
-            continue
-        take = candidates.sample(min(DECOYS_PER_ACTIVE, len(candidates)),
-                                 random_state=SEED)
-        used.update(take["smiles"])
-        chosen.append(take)
-    return pd.concat(chosen).drop_duplicates("smiles") if chosen else pd.DataFrame()
+    gal9_ids = set(frame[frame["target"] == "Gal-9"]["molecule_chembl_id"])
+    known_ids = set(frame["molecule_chembl_id"])
+    best_affinity = frame.groupby("molecule_chembl_id")["pchembl"].max()
+
+    n = len(decoys)
+    measured_on_gal9 = int(decoys["molecule_chembl_id"].isin(gal9_ids).sum())
+    measured_on_any = int(decoys["molecule_chembl_id"].isin(known_ids).sum())
+    affinities = decoys["molecule_chembl_id"].map(best_affinity)
+    potent = int((affinities >= 5.0).sum())
+    sugars = int((decoys["class"] == "carbohydrate").sum())
+
+    print("\n  -- decoy sanity check --")
+    print(f"     carbohydrates:                       {sugars}/{n}")
+    print(f"     with measured affinity for Gal-9:    {measured_on_gal9}/{n}")
+    print(f"     with measured affinity on any gal.:  {measured_on_any}/{n}")
+    print(f"     potent somewhere (pChEMBL >= 5):     {potent}/{n}")
+    if "max_tanimoto_to_active" in decoys.columns:
+        print("     max Tanimoto to an active:           "
+              f"{decoys['max_tanimoto_to_active'].max():.2f}")
+
+    contaminated = potent > 0.5 * n or measured_on_gal9 > 0
+    if contaminated:
+        print("     VERDICT: these are NOT decoys. They are known galectin")
+        print("     binders, so the enrichment number below measures nothing")
+        print("     about virtual screening and must not be reported as if")
+        print("     it did. A valid test needs property-matched compounds")
+        print("     from a general library that are presumed inactive.")
+    else:
+        print("     VERDICT: usable as presumed inactives")
+        if sugars < 0.2 * n:
+            print("     CAVEAT: the actives are all carbohydrates and these")
+            print("     decoys are mostly not, so part of any discrimination")
+            print("     may be chemotype separation rather than binding.")
+    return not contaminated
+
+
+def load_decoys() -> pd.DataFrame:
+    """Presumed inactives from the general library, built by step 5b.
+
+    Property-matched to the actives on weight and clogP, with no recorded
+    activity against Gal-1, Gal-3 or Gal-9, and Morgan Tanimoto below 0.4 to
+    every active. "No recorded activity" is not "inactive" - most of these
+    compounds have never been tested on a galectin - but that is the standard
+    assumption behind any enrichment test, and it is declared here.
+    """
+    path = LIGDIR / "chembl_decoys.csv"
+    if not path.exists():
+        print(f"  missing {path.name} - run 05b_decoy_library.py first")
+        return pd.DataFrame()
+    return pd.read_csv(path)
 
 
 def embed(smiles: str, name: str):
@@ -313,10 +352,11 @@ def enrichment() -> list[dict]:
                .sort_values("pchembl", ascending=False)
                .drop_duplicates("smiles")
                .head(N_ACTIVES))
-    pool = frame[(frame["target"] != "Gal-9")
-                 & (~frame["smiles"].isin(actives["smiles"]))]
-    decoys = build_decoys(actives, pool)
+    decoys = load_decoys()
+    if decoys.empty:
+        return []
     print(f"  actives: {len(actives)}   decoys: {len(decoys)}")
+    decoys_valid = decoy_sanity_check(decoys, frame)
 
     molecules, labels = [], []
     for _, row in actives.iterrows():
@@ -338,16 +378,24 @@ def enrichment() -> list[dict]:
     print(f"  3D conformers generated: {len(molecules)}")
 
     output = WORK / "screen_poses.sdf"
-    print(f"  docking on {CPUS} cores (this takes a while)...", flush=True)
-    result = run([
-        SMINA, "-r", receptor, "-l", library,
-        "--autobox_ligand", crystal, "--autobox_add", AUTOBOX_PAD,
-        "--exhaustiveness", EXHAUSTIVENESS_SCREEN, "--num_modes", 1,
-        "--seed", SEED, "-o", output, "--cpu", CPUS,
-    ])
-    if result.returncode != 0:
-        print(f"  smina failed: {result.stderr[-300:]}")
-        return []
+    # Docking the library takes tens of minutes. If poses are already on disk
+    # and newer than the library, reuse them: the analysis below can then be
+    # re-run freely without paying for the search again.
+    reusable = (output.exists() and library.exists()
+                and output.stat().st_mtime >= library.stat().st_mtime)
+    if reusable:
+        print(f"  reusing existing poses: {output.name}")
+    else:
+        print(f"  docking on {CPUS} cores (this takes a while)...", flush=True)
+        result = run([
+            SMINA, "-r", receptor, "-l", library,
+            "--autobox_ligand", crystal, "--autobox_add", AUTOBOX_PAD,
+            "--exhaustiveness", EXHAUSTIVENESS_SCREEN, "--num_modes", 1,
+            "--seed", SEED, "-o", output, "--cpu", CPUS,
+        ])
+        if result.returncode != 0:
+            print(f"  smina failed: {result.stderr[-300:]}")
+            return []
 
     supplier = Chem.SDMolSupplier(str(output), removeHs=False)
     rows = []
@@ -388,13 +436,30 @@ def enrichment() -> list[dict]:
     n_decoys = n_total - n_actives
     auc = float((n_actives * n_decoys + n_actives * (n_actives + 1) / 2
                  - ranks.sum()) / (n_actives * n_decoys)) if n_decoys else float("nan")
-    print(f"  ROC AUC = {auc:.3f}   (0.5 = random)")
-    verdict = ("docking discriminates" if auc > 0.7 else
-               "weak discrimination" if auc > 0.6 else
-               "NO better than random")
+    # Confidence interval: with a few dozen molecules the AUC is very loose,
+    # so quoting it to three decimals without the interval is misleading.
+    standard_error = float(np.sqrt(auc * (1 - auc) / min(n_actives, n_decoys)))
+    low, high = auc - 1.96 * standard_error, auc + 1.96 * standard_error
+    print(f"  ROC AUC = {auc:.3f}   95% CI approx [{low:.2f}, {high:.2f}]"
+          f"   (0.5 = random)")
+    if low <= 0.5 <= high:
+        print("    -> the interval contains 0.5: no measurable discrimination")
+
+    if not decoys_valid:
+        verdict = ("INVALID: decoys are known galectin binders, "
+                   "the comparison measures nothing")
+    elif auc > 0.7:
+        verdict = "docking discriminates"
+    elif auc > 0.6:
+        verdict = "weak discrimination"
+    else:
+        verdict = "no better than random"
     print(f"  verdict -> {verdict}")
 
     data["auc_roc"] = round(auc, 3)
+    data["auc_ci_low"] = round(low, 3)
+    data["auc_ci_high"] = round(high, 3)
+    data["decoys_valid"] = "yes" if decoys_valid else "no"
     data["verdict"] = verdict
     return data.to_dict("records")
 
