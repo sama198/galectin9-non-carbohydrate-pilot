@@ -1,0 +1,4 @@
+pdb_id,domain,ligand,n_poses,top_pose_rmsd_A,best_pose_rmsd_A,all_rmsd_A,passes_2A
+2ZHN,Gal-9 N-CRD,"hexasaccharide (hard case, ~20 rotatable bonds)",9,16.91,6.16,16.91 6.16 8.40 8.40 7.11 6.26 7.24 16.55 16.37,no
+3LSE,Gal-9 N-CRD,lactose (realistic size),9,7.72,0.51,7.72 4.48 5.08 6.43 6.20 5.95 0.51 6.23 7.26,no
+3NV2,Gal-9 C-CRD,"LacNAc (realistic size, other domain)",9,8.9,1.85,8.90 7.95 8.15 9.57 8.76 1.85 9.16 8.03 9.61,no

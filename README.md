@@ -53,12 +53,15 @@ magnitude is robust; the exact number is arguable.
 `02_selectivity_map.py` defines the pocket by contact with the crystallographic
 ligand (4.5 Å), aligns and superposes, then compares residue by residue.
 
-Of **14 pocket residues: 10 conserved, 4 divergent** (1 unresolved).
+Of **14 pocket residues: 9 conserved, 4 divergent, 1 unresolved** — Pro16, where
+the alignment leaves a gap in two of the four proteins, so conservation cannot be
+claimed either way.
 
-The ten conserved ones are His61, Asn63, Arg65, Val73, Asn75, Trp82, Glu85,
-Arg87 and Gly138 — the canonical galectin carbohydrate-binding motif. The
-method recovers it unprompted, which validates the procedure, and explains in
-one stroke why carbohydrate ligands are not selective.
+The nine conserved ones are His61, Asn63, Arg65, Val73, Asn75, Trp82, Glu85,
+Arg87 and Gly138. Seven of them (His61, Asn63, Arg65, Asn75, Trp82, Glu85,
+Arg87) are the canonical galectin carbohydrate-binding motif; the method
+recovers it unprompted, which validates the procedure and explains in one
+stroke why carbohydrate ligands are not selective.
 
 The four divergent residues are the selectivity handle:
 
@@ -82,12 +85,19 @@ protein-solvent-protein events along 7 directions, clustering.
 |---|---|---|
 | Canonical site | 114 Å³, hydrophobicity −1.13 | 93 Å³, −1.53 |
 | Nearest neighbour | 96 Å³ at 2.3 Å, −0.29 | 114 Å³ at 3.7 Å, −1.43 |
-| **Lipophilic neighbour** | **49 Å³ at 7.2 Å, +0.69** | — |
+| Nearest lipophilic pocket | **49 Å³ at 7.2 Å, +0.69** | 43 Å³ at 8.2 Å, +0.97 |
 
 The canonical site is small and distinctly polar in both domains, as expected.
-The opportunity is the lipophilic sub-pocket 7.2 Å from the sugar in the N-CRD,
-with no counterpart in the C-CRD list: a ligand reaching it gains apolar
-surface and, along the way, discriminates between Gal-9's own two domains.
+The opportunity is the lipophilic sub-pocket 7.2 Å from the sugar in the N-CRD:
+a ligand reaching it would gain apolar surface in a site that is otherwise
+relentlessly polar.
+
+How much this separates the two domains should not be oversold. The C-CRD also
+has a lipophilic pocket of similar size, but 1 Å further out (8.2 Å), which puts
+it just outside the 8 Å cut-off used here to call a pocket "adjacent". That
+cut-off is a convention, not a measurement. The honest statement is that the
+lipophilic surface sits marginally closer to the sugar site in the N-CRD, which
+is a lead worth testing, not a demonstrated selectivity handle.
 
 *Caveats:* this is an in-house implementation, not validated fpocket. It is
 useful to orient design, not as proof. The parameters were not picked by eye:
