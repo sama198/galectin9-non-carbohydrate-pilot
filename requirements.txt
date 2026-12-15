@@ -1,0 +1,7 @@
+# Python analysis stack (pip, into .venv)
+numpy>=2.0
+pandas>=2.0
+matplotlib>=3.8
+biopython>=1.83
+scipy>=1.11
+rdkit>=2024.3

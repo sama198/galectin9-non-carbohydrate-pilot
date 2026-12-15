@@ -1,0 +1,8 @@
+pdb_id,role,resolution_A,method,released,title,rationale,downloaded,fetched_on
+2ZHN,Gal-9 N-CRD,1.3,X-ray,2008-12-30,Crystal structure of human galectin-9 N-terminal CRD in complex with N-acetyllactosamine trimer (crystal 2),Highest-resolution human N-CRD available,yes,2026-12-15
+3NV3,Gal-9 C-CRD,1.57,X-ray,2010-09-22,Crystal structure of human galectin-9 C-terminal CRD in complex with biantennary oligosaccharide,Human C-CRD; the other binding domain of Gal-9,yes,2026-12-15
+3WV6,Gal-9 full length,1.95,X-ray,2015-05-20,Crystal Structure of a protease-resistant mutant form of human galectin-9,Protease-resistant mutant: both CRDs + linker,yes,2026-12-15
+3LSE,Gal-9 N-CRD + lactose,2.69,X-ray,2010-05-05,N-Domain of human adhesion/growth-regulatory galectin-9 in complex with lactose,"Clean disaccharide complex, for redocking validation",yes,2026-12-15
+3NV2,Gal-9 C-CRD + LacNAc,2.34,X-ray,2010-09-22,Crystal structure of human galectin-9 C-terminal CRD in complex with N-acetyllactosamine,Clean disaccharide complex on the other domain,yes,2026-12-15
+4Q27,Gal-1 (anti-target),1.2,X-ray,2015-10-07,Galectin-1 in Complex with a Click-Activated N-Acetyllactosamine,"Human galectin-1, selectivity reference",yes,2026-12-15
+6G0V,Gal-3 CRD (anti-target),1.09,X-ray,2018-08-22,Human Galectin-3 in complex with a TF tumor-associated antigen mimetic,"Human galectin-3, the best-studied galectin",yes,2026-12-15

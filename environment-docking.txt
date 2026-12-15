@@ -1,0 +1,4 @@
+# Docking tools (conda-forge, into .tools/env via micromamba)
+# micromamba create -y -p .tools/env -c conda-forge smina openbabel
+smina
+openbabel

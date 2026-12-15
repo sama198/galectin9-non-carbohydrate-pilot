@@ -1,0 +1,17 @@
+probe_radius_A,psp_threshold,n_clusters,largest_volume_A3,min_dist_to_sugar_A,percolates,recovers_known_site,verdict
+0.0,3,2,5946.4,0.35,yes,no,percolates: whole surface connected
+0.0,4,1,4970.5,0.77,yes,no,percolates: whole surface connected
+0.0,5,2,4155.9,1.47,yes,no,percolates: whole surface connected
+0.0,6,2,3233.3,1.47,yes,no,percolates: whole surface connected
+0.7,3,21,266.8,0.31,no,yes,OK: recovers the sugar site
+0.7,4,19,160.3,0.35,no,yes,OK: recovers the sugar site
+0.7,5,12,136.2,0.35,no,yes,OK: recovers the sugar site
+0.7,6,8,104.4,7.07,no,no,misses the site (closest 7.1 A)
+1.0,3,16,224.8,0.31,no,yes,OK: recovers the sugar site
+1.0,4,13,75.8,0.31,no,yes,OK: recovers the sugar site
+1.0,5,5,55.3,11.48,no,no,misses the site (closest 11.5 A)
+1.0,6,4,33.8,11.48,no,no,misses the site (closest 11.5 A)
+1.4,3,15,202.2,0.31,no,yes,OK: recovers the sugar site
+1.4,4,7,89.1,0.31,no,yes,OK: recovers the sugar site
+1.4,5,1,33.8,12.04,no,no,misses the site (closest 12.0 A)
+1.4,6,1,21.5,12.04,no,no,misses the site (closest 12.0 A)
